@@ -1,0 +1,50 @@
+name: ci
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26'
+          cache: true
+
+      - name: Install system deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libvulkan-dev \
+            libglfw3-dev \
+            libvulkan-volk-dev \
+            vulkan-validationlayers-dev \
+            shaderc \
+            libshaderc-dev
+          pkg-config --exists vulkan && echo "vulkan ok"
+          pkg-config --exists glfw3 && echo "glfw3 ok"
+
+      - name: Build
+        run: go build ./...
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test
+        run: go test ./...
+
+      - name: Lint
+        run: go run ./lint/cmd/vulcgo-lint ./...
+
+      - name: Core C++ compile
+        run: |
+          sudo apt-get install -y libvulkan-memory-allocator-dev libstb-dev
+          g++ -std=c++17 -c gpu/core.cpp -o /tmp/core.o \
+            -Ithird_party/vma -Ithird_party/stb -Igpu \
+            $(pkg-config --cflags vulkan) \
+            -Wno-unused-parameter -Wno-missing-field-initializers

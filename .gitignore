@@ -1,0 +1,15 @@
+# vulcgo build artifacts
+examples/*/gpu-*
+/triangle
+*.o
+*.a
+*.so
+*.exe
+
+# editor
+.idea/
+.vscode/
+*.swp
+
+# local
+*.log
